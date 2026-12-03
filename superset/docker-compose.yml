@@ -1,0 +1,90 @@
+services:
+  superset-db:
+    image: postgres:17-alpine
+    container_name: superset_meta_postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${SUPERSET_META_DB_NAME}
+      POSTGRES_USER: ${SUPERSET_META_DB_USER}
+      POSTGRES_PASSWORD: ${SUPERSET_META_DB_PASSWORD}
+    volumes:
+      - superset_meta_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SUPERSET_META_DB_USER} -d ${SUPERSET_META_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - wagtail_erp_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: superset_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - wagtail_erp_net
+
+  superset-init:
+    build: .
+    container_name: superset_init
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app/pythonpath
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    volumes:
+      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./docker-init.sh:/app/docker-init.sh:ro
+    depends_on:
+      superset-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/app/docker-init.sh"]
+    networks:
+      - wagtail_erp_net
+
+  superset:
+    build: .
+    container_name: superset_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app/pythonpath
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    volumes:
+      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+    ports:
+      - "8088:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+      superset-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8088/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - wagtail_erp_net
+
+volumes:
+  superset_meta_data:
+
+networks:
+  wagtail_erp_net:
+    name: wagtail_erp_net
+    external: true
+

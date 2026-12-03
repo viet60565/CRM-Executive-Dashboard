@@ -1,0 +1,155 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}Danh sách Khách hàng — VietCRM{% endblock %}
+{% block nav_customers %}active{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'customer_create' %}" class="btn btn-primary" id="addCustomerBtn">➕ Thêm khách hàng</a>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up">
+
+  <!-- Filters -->
+  <form method="get" id="filterForm">
+    <div class="filters-bar">
+      <span class="filter-label">🔍 Lọc:</span>
+
+      <div class="filter-search">
+        <span class="icon">🔍</span>
+        <input
+          type="text"
+          name="q"
+          value="{{ search_query }}"
+          placeholder="Tìm theo tên, email, SĐT..."
+          id="searchInput"
+          aria-label="Tìm kiếm khách hàng"
+        >
+      </div>
+
+      <div class="filter-group">
+        <select name="status" class="filter-select" onchange="document.getElementById('filterForm').submit()" id="statusFilter" aria-label="Lọc trạng thái">
+          <option value="">Tất cả trạng thái</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <select name="source" class="filter-select" onchange="document.getElementById('filterForm').submit()" id="sourceFilter" aria-label="Lọc nguồn">
+          <option value="">Tất cả nguồn</option>
+          {% for val, label in source_choices %}
+          <option value="{{ val }}" {% if source_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <select name="sort" class="filter-select" onchange="document.getElementById('filterForm').submit()" id="sortFilter" aria-label="Sắp xếp">
+          <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>Mới nhất</option>
+          <option value="created_at"  {% if sort_by == 'created_at' %}selected{% endif %}>Cũ nhất</option>
+          <option value="full_name"   {% if sort_by == 'full_name' %}selected{% endif %}>Tên A-Z</option>
+          <option value="-total_spent" {% if sort_by == '-total_spent' %}selected{% endif %}>Chi tiêu cao nhất</option>
+        </select>
+      </div>
+
+      {% if search_query or status_filter or source_filter %}
+      <a href="{% url 'customer_list' %}" class="btn btn-ghost btn-sm">✕ Xóa lọc</a>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-sm" id="searchBtn">Tìm kiếm</button>
+    </div>
+  </form>
+
+  <!-- Result count -->
+  <div style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
+    Tìm thấy <strong style="color:var(--text-primary);">{{ total_count }}</strong> khách hàng
+    {% if search_query %}cho "<em>{{ search_query }}</em>"{% endif %}
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    {% if customers %}
+    <div class="table-wrapper">
+      <table class="crm-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Khách hàng</th>
+            <th>Công ty</th>
+            <th>Điện thoại</th>
+            <th>Trạng thái</th>
+            <th>Nguồn</th>
+            <th>Đơn hàng</th>
+            <th>Chi tiêu</th>
+            <th>Ngày tạo</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for customer in customers %}
+          <tr id="customer-row-{{ customer.pk }}">
+            <td style="color:var(--text-muted);font-size:12px;">{{ forloop.counter }}</td>
+            <td>
+              <div class="customer-info">
+                <div class="customer-avatar">
+                  {% if customer.avatar_url %}
+                  <img src="{{ customer.avatar_url }}" alt="{{ customer.full_name }}" loading="lazy">
+                  {% else %}
+                  {{ customer.full_name|slice:":1"|upper }}
+                  {% endif %}
+                </div>
+                <div class="customer-info-text">
+                  <a href="{% url 'customer_detail' customer.pk %}" class="customer-info-name" style="text-decoration:none;">
+                    {{ customer.full_name }}
+                  </a>
+                  <span class="customer-info-sub">{{ customer.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--text-secondary); font-size:13px;">{{ customer.company|default:"—" }}</td>
+            <td style="font-size:13px; font-family:'JetBrains Mono',monospace;">{{ customer.phone|default:"—" }}</td>
+            <td><span class="badge badge-{{ customer.status }}">{{ customer.get_status_label }}</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">{{ customer.get_source_display }}</td>
+            <td style="text-align:center;">
+              <a href="{% url 'customer_detail' customer.pk %}" style="color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;">
+                {{ customer.order_count }}
+              </a>
+            </td>
+            <td class="money money-positive">{{ customer.total_spent|floatformat:0 }}₫</td>
+            <td style="color:var(--text-muted);font-size:12px;white-space:nowrap;">{{ customer.created_at|date:"d/m/Y" }}</td>
+            <td>
+              <div style="display:flex; gap:4px;">
+                <a href="{% url 'customer_detail' customer.pk %}" class="btn btn-ghost btn-icon btn-sm" data-tooltip="Xem chi tiết" title="Xem">👁</a>
+                <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-ghost btn-icon btn-sm" data-tooltip="Chỉnh sửa" title="Sửa">✏️</a>
+                <button
+                  class="btn btn-ghost btn-icon btn-sm"
+                  data-tooltip="Xóa"
+                  title="Xóa"
+                  data-delete-url="{% url 'customer_delete' customer.pk %}"
+                  data-delete-name="{{ customer.full_name|escapejs }}"
+                  onclick="confirmDelete(this.dataset.deleteUrl, 'Xóa khách hàng: ' + this.dataset.deleteName + '?')"
+                  style="color:var(--danger);"
+                >🗑</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:80px 20px;">
+      <div class="empty-state-icon">👥</div>
+      <h3>Không tìm thấy khách hàng</h3>
+      <p style="margin-bottom:20px;">
+        {% if search_query %}Không có kết quả cho "{{ search_query }}"{% else %}Chưa có khách hàng nào trong hệ thống{% endif %}
+      </p>
+      <a href="{% url 'customer_create' %}" class="btn btn-primary">➕ Thêm khách hàng đầu tiên</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

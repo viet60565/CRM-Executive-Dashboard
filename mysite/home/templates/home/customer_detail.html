@@ -1,0 +1,301 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}{{ customer.full_name }} — VietCRM{% endblock %}
+{% block nav_customers %}active{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'customer_list' %}" class="btn btn-ghost">← Danh sách</a>
+<a href="{% url 'customer_edit' customer.pk %}" class="btn btn-ghost">✏️ Sửa</a>
+<a href="{% url 'order_create_for_customer' customer.pk %}" class="btn btn-success">➕ Tạo đơn hàng</a>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up">
+  <div class="detail-grid">
+
+    <!-- LEFT: Customer info -->
+    <div class="detail-sidebar">
+
+      <!-- Profile card -->
+      <div class="card" style="text-align:center;">
+        <div class="customer-avatar" style="width:80px;height:80px;font-size:32px;margin:0 auto 16px;">
+          {% if customer.avatar_url %}
+          <img src="{{ customer.avatar_url }}" alt="{{ customer.full_name }}">
+          {% else %}
+          {{ customer.full_name|slice:":1"|upper }}
+          {% endif %}
+        </div>
+        <h2 style="font-size:20px;font-weight:800;color:var(--text-primary);margin-bottom:4px;">{{ customer.full_name }}</h2>
+        {% if customer.job_title %}
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">{{ customer.job_title }}</p>
+        {% endif %}
+        {% if customer.company %}
+        <p style="font-size:13px;color:var(--accent);margin-bottom:12px;">{{ customer.company }}</p>
+        {% endif %}
+        <span class="badge badge-{{ customer.status }}">{{ customer.get_status_label }}</span>
+        {% if customer.tags %}
+        <div style="margin-top:12px;">
+          {% for tag in customer.tags.split %}
+          <span class="tag">{{ tag|cut:"," }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Contact info -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">📞 Liên hệ</div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Email</span>
+          <a href="mailto:{{ customer.email }}" class="detail-info-value" style="color:var(--accent);">{{ customer.email }}</a>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Điện thoại</span>
+          <a href="tel:{{ customer.phone }}" class="detail-info-value" style="color:var(--accent);">{{ customer.phone|default:"—" }}</a>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Thành phố</span>
+          <span class="detail-info-value">{{ customer.city|default:"—" }}</span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Địa chỉ</span>
+          <span class="detail-info-value" style="font-size:13px;">{{ customer.address|default:"—" }}</span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Nguồn</span>
+          <span class="detail-info-value">{{ customer.get_source_display }}</span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Ngày tham gia</span>
+          <span class="detail-info-value">{{ customer.created_at|date:"d/m/Y" }}</span>
+        </div>
+        {% if customer.last_contact %}
+        <div class="detail-info-item">
+          <span class="detail-info-label">Liên hệ gần nhất</span>
+          <span class="detail-info-value">{{ customer.last_contact|date:"d/m/Y" }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Stats -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">📊 Thống kê</div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Tổng đơn hàng</span>
+          <span class="detail-info-value" style="font-size:22px;font-weight:800;color:var(--accent);">{{ orders.count }}</span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Tổng chi tiêu</span>
+          <span class="money money-positive" style="font-size:20px;">{{ customer.total_spent|floatformat:0 }}₫</span>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      {% if customer.notes %}
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">📝 Ghi chú</div>
+        <p style="font-size:14px;color:var(--text-secondary);line-height:1.7;">{{ customer.notes }}</p>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- RIGHT: Orders + AI -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <!-- AI Analysis -->
+      <div class="ai-panel" id="aiPanel">
+        <div class="ai-panel-title">
+          🤖 Phân tích AI
+          <button class="btn btn-purple btn-sm" id="aiAnalyzeBtn"
+            onclick="runAiAnalysis({{ customer.pk }})"
+            style="margin-left:auto;">
+            ✨ Phân tích ngay
+          </button>
+        </div>
+
+        <div id="aiContent">
+          {% if ai_insight %}
+          <div id="aiResult">
+            <div style="margin-bottom:16px;">
+              <div class="ai-score-bar">
+                <span class="ai-score-label">🚀 Cơ hội</span>
+                <div class="ai-score-track">
+                  <div class="ai-score-fill" style="width:{{ ai_insight.opportunity_score }}%;background:linear-gradient(90deg,var(--success),var(--cyan));"></div>
+                </div>
+                <span class="ai-score-val">{{ ai_insight.opportunity_score }}</span>
+              </div>
+              <div class="ai-score-bar">
+                <span class="ai-score-label">⚠️ Rủi ro</span>
+                <div class="ai-score-track">
+                  <div class="ai-score-fill" style="width:{{ ai_insight.risk_score }}%;background:linear-gradient(90deg,var(--warning),var(--danger));"></div>
+                </div>
+                <span class="ai-score-val">{{ ai_insight.risk_score }}</span>
+              </div>
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;line-height:1.7;">
+              {{ ai_insight.summary }}
+            </div>
+            <div style="background:var(--bg-input);border-radius:var(--radius-md);padding:12px;font-size:13px;color:var(--text-primary);">
+              <strong style="color:var(--purple);display:block;margin-bottom:6px;">💡 Gợi ý hành động:</strong>
+              {{ ai_insight.recommendations|linebreaks }}
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">
+              Phân tích lúc: {{ ai_insight.generated_at|date:"d/m/Y H:i" }}
+            </div>
+          </div>
+          {% else %}
+          <div class="empty-state" style="padding:20px 0;">
+            <div class="empty-state-icon" style="font-size:32px;">🤖</div>
+            <p style="font-size:13px;">Nhấn "Phân tích ngay" để AI phân tích hành vi và đưa ra gợi ý cho khách hàng này.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Orders list -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="card-header" style="padding:16px 20px;">
+          <div class="card-title">🛒 Lịch sử đơn hàng</div>
+          <a href="{% url 'order_create_for_customer' customer.pk %}" class="btn btn-primary btn-sm">➕ Tạo đơn</a>
+        </div>
+
+        {% if orders %}
+        <div class="table-wrapper">
+          <table class="crm-table">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Sản phẩm</th>
+                <th>Số lượng</th>
+                <th>Giá trị</th>
+                <th>Thanh toán</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+              <tr>
+                <td style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:600;">#{{ order.order_code }}</td>
+                <td style="font-size:13px;">{{ order.product_name|truncatechars:28 }}</td>
+                <td style="text-align:center;">{{ order.quantity }}</td>
+                <td class="money money-positive">{{ order.total_amount|floatformat:0 }}₫</td>
+                <td style="font-size:12px;color:var(--text-muted);">
+                  {{ order.get_payment_method_display }}
+                  {% if order.is_paid %}
+                  <span style="color:var(--success);font-size:10px;">✓ Đã TT</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ order.status }}">{{ order.get_status_label }}</span></td>
+                <td style="color:var(--text-muted);font-size:12px;white-space:nowrap;">{{ order.created_at|date:"d/m/Y" }}</td>
+                <td>
+                  <div style="display:flex;gap:4px;">
+                    <a href="{% url 'order_edit' order.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Sửa">✏️</a>
+                    <button class="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        data-delete-url="{% url 'order_delete' order.pk %}"
+        data-message="Xóa đơn hàng #{{ order.order_code }}?"
+        onclick="confirmDelete(this.dataset.deleteUrl, this.dataset.message)"
+        style="color: var(--danger);"
+        title="Xóa">
+    🗑
+</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:40px 20px;">
+          <div class="empty-state-icon" style="font-size:32px;">🛒</div>
+          <h3>Chưa có đơn hàng</h3>
+          <a href="{% url 'order_create_for_customer' customer.pk %}" class="btn btn-primary btn-sm" style="margin-top:12px;">Tạo đơn hàng đầu tiên</a>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function runAiAnalysis(customerId) {
+  const btn = document.getElementById('aiAnalyzeBtn');
+  const content = document.getElementById('aiContent');
+  btn.disabled = true;
+  btn.textContent = '⌛ Đang phân tích...';
+  content.innerHTML = `
+    <div class="ai-loading">
+      <div class="spinner"></div>
+      AI đang phân tích dữ liệu khách hàng...
+    </div>`;
+
+  try {
+    const resp = await fetch(`/crm/customers/${customerId}/ai-analyze/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': getCookie('csrftoken')},
+    });
+    const data = await resp.json();
+    if (data.success) {
+      content.innerHTML = `
+        <div id="aiResult">
+          <div style="margin-bottom:16px;">
+            <div class="ai-score-bar">
+              <span class="ai-score-label">🚀 Cơ hội</span>
+              <div class="ai-score-track">
+                <div class="ai-score-fill" id="oppBar" style="width:0%;background:linear-gradient(90deg,var(--success),var(--cyan));"></div>
+              </div>
+              <span class="ai-score-val">${data.opportunity_score}</span>
+            </div>
+            <div class="ai-score-bar">
+              <span class="ai-score-label">⚠️ Rủi ro</span>
+              <div class="ai-score-track">
+                <div class="ai-score-fill" id="riskBar" style="width:0%;background:linear-gradient(90deg,var(--warning),var(--danger));"></div>
+              </div>
+              <span class="ai-score-val">${data.risk_score}</span>
+            </div>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;line-height:1.7;">
+            ${escapeHtml(data.summary)}
+          </div>
+          <div style="background:var(--bg-input);border-radius:var(--radius-md);padding:12px;font-size:13px;color:var(--text-primary);">
+            <strong style="color:var(--purple);display:block;margin-bottom:6px;">💡 Gợi ý hành động:</strong>
+            ${escapeHtml(data.recommendations).replace(/\n/g,'<br>')}
+          </div>
+        </div>`;
+      // Animate bars
+      setTimeout(() => {
+        const oppEl = document.getElementById('oppBar');
+        const riskEl = document.getElementById('riskBar');
+        if (oppEl) oppEl.style.width = data.opportunity_score + '%';
+        if (riskEl) riskEl.style.width = data.risk_score + '%';
+      }, 100);
+    } else {
+      content.innerHTML = `<div class="alert alert-error">❌ ${escapeHtml(data.error || 'Lỗi phân tích AI. Vui lòng thử lại.')}</div>`;
+    }
+  } catch(err) {
+    content.innerHTML = `<div class="alert alert-error">❌ Lỗi kết nối hoặc xử lý phân tích AI. Thử lại sau.</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Phân tích lại';
+  }
+}
+
+function escapeHtml(value) {
+  const element = document.createElement('div');
+  element.textContent = value == null ? '' : String(value);
+  return element.innerHTML;
+}
+
+function getCookie(name) {
+  let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+</script>
+{% endblock %}

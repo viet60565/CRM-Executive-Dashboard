@@ -1,0 +1,310 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}Dashboard — VietCRM{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="slide-up">
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+
+    <div class="stat-card" style="--stat-color: var(--accent);">
+      <div class="stat-icon" style="background:rgba(79,142,247,0.12);">👥</div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_customers }}</div>
+        <div class="stat-label">Tổng khách hàng</div>
+        <div class="stat-trend up">+{{ new_customers_30d }} trong 30 ngày</div>
+      </div>
+    </div>
+
+    <div class="stat-card" style="--stat-color: var(--success);">
+      <div class="stat-icon" style="background:rgba(16,185,129,0.12);">✅</div>
+      <div class="stat-body">
+        <div class="stat-value">{{ active_customers }}</div>
+        <div class="stat-label">Đang hoạt động</div>
+      </div>
+    </div>
+
+    <div class="stat-card" style="--stat-color: var(--purple);">
+      <div class="stat-icon" style="background:rgba(139,92,246,0.12);">👑</div>
+      <div class="stat-body">
+        <div class="stat-value">{{ vip_customers }}</div>
+        <div class="stat-label">Khách hàng VIP</div>
+      </div>
+    </div>
+
+    <div class="stat-card" style="--stat-color: var(--warning);">
+      <div class="stat-icon" style="background:rgba(245,158,11,0.12);">⏳</div>
+      <div class="stat-body">
+        <div class="stat-value">{{ pending_orders }}</div>
+        <div class="stat-label">Đơn đang xử lý</div>
+      </div>
+    </div>
+
+    <div class="stat-card" style="--stat-color: var(--cyan);">
+      <div class="stat-icon" style="background:rgba(6,182,212,0.12);">🛒</div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_orders }}</div>
+        <div class="stat-label">Tổng đơn hàng</div>
+      </div>
+    </div>
+
+    <div class="stat-card" style="--stat-color: var(--success);">
+      <div class="stat-icon" style="background:rgba(16,185,129,0.12);">💰</div>
+      <div class="stat-body">
+        <div class="stat-value" style="font-size:20px;">{{ total_revenue|floatformat:0 }}</div>
+        <div class="stat-label">Doanh thu (VNĐ)</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Superset BI Executive Dashboard Quick Banner -->
+  <div style="background:linear-gradient(135deg, rgba(79, 142, 247, 0.15), rgba(139, 92, 246, 0.15)); border:1px solid rgba(79, 142, 247, 0.3); border-radius:12px; padding:18px 24px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="font-size:32px; background:rgba(79, 142, 247, 0.2); width:56px; height:56px; border-radius:12px; display:flex; align-items:center; justify-content:center;">📈</div>
+      <div>
+        <h3 style="margin:0 0 4px 0; font-size:16px; color:var(--text-primary); font-weight:700;">
+          Báo cáo Phân tích Kinh doanh Chuyên sâu (Apache Superset BI)
+        </h3>
+        <p style="margin:0; font-size:13px; color:var(--text-secondary);">
+          Xem Dashboard điều hành trực tiếp từ Apache Superset (cổng 8088): Doanh thu 12 tháng, Top khách hàng, AOV, Phân tích vùng miền & danh mục sản phẩm.
+        </p>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a href="{% url 'crm_analytics' %}" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; font-weight:600; text-decoration:none;">
+        <span>📊</span> Mở Dashboard Nhúng
+      </a>
+      <a href="http://localhost:8088/superset/dashboard/crm-executive-dashboard/" target="_blank" class="btn btn-ghost" style="display:inline-flex; align-items:center; gap:6px; padding:10px 16px; text-decoration:none;">
+        <span>↗️</span> Superset (8088)
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div style="display:grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start;">
+
+    <!-- Recent Orders -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🛒 Đơn hàng gần đây</div>
+        <a href="{% url 'order_list' %}" class="btn btn-ghost btn-sm">Xem tất cả →</a>
+      </div>
+
+      {% if recent_orders %}
+      <div class="table-wrapper">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Khách hàng</th>
+              <th>Sản phẩm</th>
+              <th>Giá trị</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td>
+                <span class="money" style="font-size:13px; color:var(--accent);">#{{ order.order_code }}</span>
+              </td>
+              <td>
+                <div class="customer-info">
+                  <div class="customer-avatar" style="width:28px;height:28px;font-size:11px;">
+                    {{ order.customer.full_name|slice:":1" }}
+                  </div>
+                  <a href="{% url 'customer_detail' order.customer.pk %}" style="color:var(--text-primary);text-decoration:none;font-weight:600;font-size:13px;">
+                    {{ order.customer.full_name }}
+                  </a>
+                </div>
+              </td>
+              <td style="color:var(--text-secondary);font-size:13px;">{{ order.product_name|truncatechars:30 }}</td>
+              <td class="money money-positive" style="font-size:13px;">{{ order.total_amount|floatformat:0 }}₫</td>
+              <td><span class="badge badge-{{ order.status }}">{{ order.get_status_label }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">🛒</div>
+        <h3>Chưa có đơn hàng nào</h3>
+        <p><a href="{% url 'order_create' %}" class="btn btn-primary btn-sm" style="margin-top:12px;">Tạo đơn hàng đầu tiên</a></p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar: Status chart + Top customers -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <!-- Customer Status -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;">📈 Phân bố khách hàng</div>
+        <canvas id="statusChart" style="width:100%;display:block;"></canvas>
+        <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#f59e0b;flex-shrink:0;"></div>
+              <span style="font-size:12px;color:var(--text-secondary);">Tiềm năng</span>
+            </div>
+            <strong style="font-size:12px;" id="legend-lead">—</strong>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#10b981;flex-shrink:0;"></div>
+              <span style="font-size:12px;color:var(--text-secondary);">Hoạt động</span>
+            </div>
+            <strong style="font-size:12px;" id="legend-active">—</strong>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#8b5cf6;flex-shrink:0;"></div>
+              <span style="font-size:12px;color:var(--text-secondary);">VIP</span>
+            </div>
+            <strong style="font-size:12px;" id="legend-vip">—</strong>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#4a5568;flex-shrink:0;"></div>
+              <span style="font-size:12px;color:var(--text-secondary);">Không HĐ</span>
+            </div>
+            <strong style="font-size:12px;" id="legend-inactive">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top customers -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;">👑 Top khách hàng</div>
+        {% for c in top_customers %}
+        <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);">
+          <div class="customer-avatar" style="width:32px;height:32px;font-size:12px;flex-shrink:0;">{{ c.full_name|slice:":1" }}</div>
+          <div style="flex:1; min-width:0;">
+            <a href="{% url 'customer_detail' c.pk %}" style="color:var(--text-primary);text-decoration:none;font-weight:600;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.full_name }}</a>
+            <span class="money money-positive" style="font-size:12px;">{{ c.total_spent|floatformat:0 }}₫</span>
+          </div>
+          <span class="badge badge-{{ c.status }}" style="font-size:10px;">{{ c.get_status_label }}</span>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted);font-size:13px;">Chưa có dữ liệu</p>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Recent Customers -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <div class="card-title">🆕 Khách hàng mới</div>
+      <a href="{% url 'customer_list' %}" class="btn btn-ghost btn-sm">Xem tất cả →</a>
+    </div>
+    {% if recent_customers %}
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:12px;">
+      {% for c in recent_customers %}
+      <a href="{% url 'customer_detail' c.pk %}" style="text-decoration:none;">
+        <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;transition:all 0.2s;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div class="customer-avatar">{{ c.full_name|slice:":1" }}</div>
+            <div>
+              <div style="font-weight:600;font-size:13px;color:var(--text-primary);">{{ c.full_name }}</div>
+              <div style="font-size:11px;color:var(--text-muted);">{{ c.company|default:"—" }}</div>
+            </div>
+          </div>
+          <span class="badge badge-{{ c.status }}">{{ c.get_status_label }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Chart: Customer Status Donut ──
+(function() {
+  const dist   = {{ status_distribution|safe }};
+  const canvas = document.getElementById('statusChart');
+  if (!canvas) return;
+
+  const ctx    = canvas.getContext('2d');
+  const data   = [dist.lead, dist.active, dist.vip, dist.inactive];
+  const colors = ['#f59e0b', '#10b981', '#8b5cf6', '#4a5568'];
+  const total  = data.reduce((a, b) => a + b, 0);
+
+  // Populate legend
+  const legends = ['lead','active','vip','inactive'];
+  legends.forEach((key, i) => {
+    const el = document.getElementById('legend-' + key);
+    if (el) el.textContent = data[i];
+  });
+
+  // Set proper canvas dimensions from CSS width
+  function drawChart() {
+    const w = canvas.parentElement.clientWidth || 260;
+    const h = 180;
+    canvas.width  = w;
+    canvas.height = h;
+
+    const cx = w / 2, cy = h / 2;
+    const r  = Math.min(cx, cy) - 16;
+    const innerR = r * 0.55;
+
+    if (total === 0) {
+      // Empty state ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fill();
+    } else {
+      let startAngle = -Math.PI / 2;
+      data.forEach((val, i) => {
+        if (val === 0) return;
+        const slice = (val / total) * 2 * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, startAngle, startAngle + slice);
+        ctx.closePath();
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+        // Gap between slices
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r + 1, startAngle, startAngle + 0.02);
+        ctx.fillStyle = '#0f1629';
+        ctx.fill();
+        startAngle += slice;
+      });
+    }
+
+    // Inner donut hole
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, 0, 2 * Math.PI);
+    ctx.fillStyle = '#141c2e';
+    ctx.fill();
+
+    // Center text
+    ctx.fillStyle = '#e8edf7';
+    ctx.font = 'bold 24px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(total, cx, cy - 9);
+    ctx.font = '500 11px Inter, sans-serif';
+    ctx.fillStyle = '#8b9bbf';
+    ctx.fillText('khách hàng', cx, cy + 12);
+  }
+
+  // Draw after layout (requestAnimationFrame ensures element is painted)
+  requestAnimationFrame(drawChart);
+  window.addEventListener('resize', drawChart);
+})();
+</script>
+
+{% endblock %}

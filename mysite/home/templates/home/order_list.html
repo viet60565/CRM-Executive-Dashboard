@@ -1,0 +1,118 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}Danh sách Đơn hàng — VietCRM{% endblock %}
+{% block nav_orders %}active{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'order_create' %}" class="btn btn-primary">➕ Tạo đơn hàng</a>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up">
+
+  <!-- Filters -->
+  <form method="get" id="orderFilterForm">
+    <div class="filters-bar">
+      <span class="filter-label">🔍 Lọc:</span>
+
+      <div class="filter-search">
+        <span class="icon">🔍</span>
+        <input type="text" name="q" value="{{ search_query }}"
+          placeholder="Mã đơn, sản phẩm, khách hàng..."
+          id="orderSearch" aria-label="Tìm kiếm đơn hàng">
+      </div>
+
+      <div class="filter-group">
+        <select name="status" class="filter-select"
+          onchange="document.getElementById('orderFilterForm').submit()"
+          id="orderStatusFilter" aria-label="Lọc trạng thái">
+          <option value="">Tất cả trạng thái</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if search_query or status_filter %}
+      <a href="{% url 'order_list' %}" class="btn btn-ghost btn-sm">✕ Xóa lọc</a>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+    </div>
+  </form>
+
+  <div style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
+    Tìm thấy <strong style="color:var(--text-primary);">{{ total_count }}</strong> đơn hàng
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    {% if orders %}
+    <div class="table-wrapper">
+      <table class="crm-table">
+        <thead>
+          <tr>
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Sản phẩm</th>
+            <th>SL</th>
+            <th>Thành tiền</th>
+            <th>Thanh toán</th>
+            <th>Trạng thái</th>
+            <th>Ngày tạo</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:700;">#{{ order.order_code }}</td>
+            <td>
+              <div class="customer-info">
+                <div class="customer-avatar" style="width:28px;height:28px;font-size:11px;">
+                  {{ order.customer.full_name|slice:":1" }}
+                </div>
+                <a href="{% url 'customer_detail' order.customer.pk %}"
+                   style="color:var(--text-primary);text-decoration:none;font-weight:600;font-size:13px;">
+                  {{ order.customer.full_name }}
+                </a>
+              </div>
+            </td>
+            <td style="font-size:13px;color:var(--text-secondary);">{{ order.product_name|truncatechars:30 }}</td>
+            <td style="text-align:center;font-weight:600;">{{ order.quantity }}</td>
+            <td class="money money-positive">{{ order.total_amount|floatformat:0 }}₫</td>
+            <td style="font-size:12px;">
+              {{ order.get_payment_method_display }}
+              {% if order.is_paid %}
+              <span style="color:var(--success);">✓</span>
+              {% else %}
+              <span style="color:var(--danger);">✗</span>
+              {% endif %}
+            </td>
+            <td><span class="badge badge-{{ order.status }}">{{ order.get_status_label }}</span></td>
+            <td style="color:var(--text-muted);font-size:12px;white-space:nowrap;">{{ order.created_at|date:"d/m/Y" }}</td>
+            <td>
+              <div style="display:flex;gap:4px;">
+                <a href="{% url 'order_edit' order.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Sửa">✏️</a>
+                <button class="btn btn-ghost btn-icon btn-sm"
+                  onclick="confirmDelete('{% url 'order_delete' order.pk %}','Xóa đơn hàng #{{ order.order_code }}?')"
+                  style="color:var(--danger);" title="Xóa">🗑</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:80px 20px;">
+      <div class="empty-state-icon">🛒</div>
+      <h3>Không tìm thấy đơn hàng</h3>
+      <p style="margin-bottom:20px;">{% if search_query %}Không có kết quả cho "{{ search_query }}"{% else %}Chưa có đơn hàng nào{% endif %}</p>
+      <a href="{% url 'order_create' %}" class="btn btn-primary">➕ Tạo đơn hàng đầu tiên</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

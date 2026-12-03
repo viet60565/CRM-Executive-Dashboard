@@ -1,0 +1,193 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}{{ action }} Đơn hàng — VietCRM{% endblock %}
+{% block nav_orders %}active{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'order_list' %}" class="btn btn-ghost">← Quay lại</a>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up" style="max-width: 820px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="font-size:18px;">
+        {% if order %}✏️ Cập nhật đơn hàng <span style="color:var(--accent);">#{{ order.order_code }}</span>{% else %}➕ Tạo đơn hàng mới{% endif %}
+      </div>
+      {% if order %}
+      <span class="badge badge-{{ order.status }}">{{ order.get_status_label }}</span>
+      {% endif %}
+    </div>
+
+    <form method="post" id="orderForm" novalidate>
+      {% csrf_token %}
+
+      <!-- Khách hàng -->
+      {% if not order %}
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">👤 Khách hàng</div>
+        {% if customer %}
+        <input type="hidden" name="customer_id" value="{{ customer.pk }}">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-md);">
+          <div class="customer-avatar">{{ customer.full_name|slice:":1" }}</div>
+          <div>
+            <div style="font-weight:600;color:var(--text-primary);">{{ customer.full_name }}</div>
+            <div style="font-size:12px;color:var(--text-muted);">{{ customer.email }}</div>
+          </div>
+          <span class="badge badge-{{ customer.status }}" style="margin-left:auto;">{{ customer.get_status_label }}</span>
+        </div>
+        {% else %}
+        <div class="form-group">
+          <label class="form-label" for="id_customer_id">Chọn khách hàng <span style="color:var(--danger);">*</span></label>
+          <select class="form-control" id="id_customer_id" name="customer_id" required>
+            <option value="">— Chọn khách hàng —</option>
+            {% for c in customers %}
+            <option value="{{ c.pk }}">{{ c.full_name }} ({{ c.email }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      <div class="divider"></div>
+      {% endif %}
+
+      <!-- Chi tiết đơn hàng -->
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">🛒 Chi tiết đơn hàng</div>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="form-label" for="id_product_name">Sản phẩm / Dịch vụ <span style="color:var(--danger);">*</span></label>
+            <input type="text" class="form-control" id="id_product_name" name="product_name"
+              value="{{ order.product_name|default:'' }}"
+              placeholder="Tên sản phẩm hoặc dịch vụ" required>
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label" for="id_description">Mô tả</label>
+            <textarea class="form-control" id="id_description" name="description"
+              placeholder="Mô tả chi tiết..." style="min-height:80px;">{{ order.description|default:'' }}</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_quantity">Số lượng</label>
+            <input type="number" class="form-control" id="id_quantity" name="quantity"
+              value="{{ order.quantity|default:'1' }}" min="1" required oninput="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_unit_price">Đơn giá (VNĐ) <span style="color:var(--danger);">*</span></label>
+            <input type="number" class="form-control" id="id_unit_price" name="unit_price"
+              value="{{ order.unit_price|default:'' }}" min="0" placeholder="0" required oninput="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_discount">Giảm giá (VNĐ)</label>
+            <input type="number" class="form-control" id="id_discount" name="discount"
+              value="{{ order.discount|default:'0' }}" min="0" oninput="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Thành tiền</label>
+            <div style="padding:11px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:var(--radius-md);">
+              <span class="money money-positive" id="totalDisplay" style="font-size:20px;">0₫</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Trạng thái & Thanh toán -->
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">💳 Trạng thái & Thanh toán</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="id_status">Trạng thái đơn hàng</label>
+            <select class="form-control" id="id_status" name="status">
+              {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if order.status == val or not order and val == 'pending' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_payment_method">Phương thức thanh toán</label>
+            <select class="form-control" id="id_payment_method" name="payment_method">
+              {% for val, label in payment_choices %}
+              <option value="{{ val }}" {% if order.payment_method == val or not order and val == 'transfer' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_due_date">Ngày hạn thanh toán</label>
+            <input type="date" class="form-control" id="id_due_date" name="due_date"
+              value="{{ order.due_date|date:'Y-m-d'|default:'' }}">
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label class="form-label">Đã thanh toán</label>
+            <label class="form-check">
+              <input type="checkbox" name="is_paid" id="id_is_paid" {% if order.is_paid %}checked{% endif %}>
+              <label for="id_is_paid">✅ Xác nhận đã nhận thanh toán</label>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Ghi chú -->
+      <div style="margin-bottom:28px;">
+        <div class="form-group">
+          <label class="form-label" for="id_notes">📝 Ghi chú đơn hàng</label>
+          <textarea class="form-control" id="id_notes" name="notes"
+            placeholder="Ghi chú vận chuyển, yêu cầu đặc biệt...">{{ order.notes|default:'' }}</textarea>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex; gap:12px; justify-content:flex-end; align-items:center;">
+        {% if order %}
+        <button
+    type="button"
+    data-delete-url="{% url 'order_delete' order.pk %}"
+    data-message="Xóa đơn hàng #{{ order.order_code }}?"
+    onclick="confirmDelete(this.dataset.deleteUrl, this.dataset.message)"
+    style="color: var(--danger);">
+    🗑️ Xóa đơn
+</button>
+        {% endif %}
+        <a href="{% if order %}{% url 'customer_detail' order.customer.pk %}{% else %}{% url 'order_list' %}{% endif %}"
+           class="btn btn-ghost">✕ Hủy</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+          {% if order %}💾 Lưu thay đổi{% else %}✅ Tạo đơn hàng{% endif %}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcTotal() {
+  const qty = parseFloat(document.getElementById('id_quantity').value) || 0;
+  const price = parseFloat(document.getElementById('id_unit_price').value) || 0;
+  const discount = parseFloat(document.getElementById('id_discount').value) || 0;
+  const total = (qty * price) - discount;
+  document.getElementById('totalDisplay').textContent =
+    Math.max(0, total).toLocaleString('vi-VN') + '₫';
+}
+
+// Init on load
+document.addEventListener('DOMContentLoaded', calcTotal);
+
+document.getElementById('orderForm').addEventListener('submit', function(e) {
+  const product = document.getElementById('id_product_name').value.trim();
+  const price = document.getElementById('id_unit_price').value;
+  if (!product || !price) {
+    e.preventDefault();
+    if (!product) document.getElementById('id_product_name').style.borderColor = 'var(--danger)';
+    if (!price)   document.getElementById('id_unit_price').style.borderColor = 'var(--danger)';
+    return;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = '⌛ Đang lưu...';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

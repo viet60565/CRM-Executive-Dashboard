@@ -1,0 +1,55 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}Phân tích Kinh doanh (Superset BI) — VietCRM{% endblock %}
+{% block nav_analytics %}active{% endblock %}
+
+{% block topbar_actions %}
+<div style="display:flex; gap:10px; align-items:center;">
+  <a href="{{ superset_full_url }}" target="_blank" class="btn btn-ghost" style="display:inline-flex; align-items:center; gap:6px; font-size:13px; text-decoration:none;">
+    <span>🚀</span> Mở Superset gốc
+  </a>
+  <button onclick="document.getElementById('supersetFrame').src = document.getElementById('supersetFrame').src;" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+    <span>🔄</span> Tải lại biểu đồ
+  </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up">
+
+  <!-- Header Banner -->
+  <div style="background:linear-gradient(135deg, rgba(79, 142, 247, 0.12), rgba(139, 92, 246, 0.12)); border:1px solid rgba(79, 142, 247, 0.25); border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:18px; color:var(--text-primary); font-weight:700; display:flex; align-items:center; gap:8px;">
+        <span>📊</span> Apache Superset Executive Dashboard
+      </h2>
+      <p style="margin:0; font-size:13px; color:var(--text-secondary);">
+        Hệ thống báo cáo BI thông minh được đồng bộ trực tiếp từ cơ sở dữ liệu PostgreSQL của Wagtail ERP/CRM.
+      </p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <span style="background:rgba(16,185,129,0.15); color:#10b981; font-size:12px; font-weight:600; padding:4px 10px; border-radius:20px; border:1px solid rgba(16,185,129,0.3);">
+        ● Cổng 8088 Active
+      </span>
+    </div>
+  </div>
+
+  <!-- Embedded Dashboard Iframe Card -->
+  <div class="card" style="padding:0; overflow:hidden; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">
+    <div style="width:100%; height:calc(100vh - 220px); min-height:850px; background:#141c2e; position:relative;">
+      <iframe
+        id="supersetFrame"
+        src="{{ superset_url }}"
+        width="100%"
+        height="100%"
+        frameborder="0"
+        style="border:none; width:100%; height:100%; display:block; background:#141c2e;"
+        allowtransparency="true"
+        allowfullscreen>
+      </iframe>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

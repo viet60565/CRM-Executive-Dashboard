@@ -1,0 +1,189 @@
+{% extends "home/base_crm.html" %}
+
+{% block title %}{{ action }} Khách hàng — VietCRM{% endblock %}
+{% block nav_customers %}active{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'customer_list' %}" class="btn btn-ghost">← Quay lại</a>
+{% endblock %}
+
+{% block content %}
+<div class="slide-up" style="max-width: 860px; margin: 0 auto;">
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="font-size:18px;">
+        {% if customer %}✏️ Cập nhật thông tin{% else %}➕ Thêm khách hàng mới{% endif %}
+      </div>
+    </div>
+
+    <form method="post" id="customerForm" novalidate>
+      {% csrf_token %}
+
+      <!-- Section: Liên hệ -->
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+          <span>📋</span> Thông tin liên hệ
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="id_full_name">Họ và tên <span style="color:var(--danger);">*</span></label>
+            <input type="text" class="form-control" id="id_full_name" name="full_name"
+              value="{{ customer.full_name|default:'' }}"
+              placeholder="Nguyễn Văn A" required autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_email">Email <span style="color:var(--danger);">*</span></label>
+            <input type="email" class="form-control" id="id_email" name="email"
+              value="{{ customer.email|default:'' }}"
+              placeholder="example@email.com" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_phone">Số điện thoại</label>
+            <input type="tel" class="form-control" id="id_phone" name="phone"
+              value="{{ customer.phone|default:'' }}"
+              placeholder="0901 234 567" autocomplete="tel">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_avatar_url">Ảnh đại diện (URL)</label>
+            <input type="url" class="form-control" id="id_avatar_url" name="avatar_url"
+              value="{{ customer.avatar_url|default:'' }}"
+              placeholder="https://...">
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Section: Công ty -->
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+          <span>🏢</span> Thông tin công ty
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="id_company">Công ty</label>
+            <input type="text" class="form-control" id="id_company" name="company"
+              value="{{ customer.company|default:'' }}"
+              placeholder="Tên công ty">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_job_title">Chức vụ</label>
+            <input type="text" class="form-control" id="id_job_title" name="job_title"
+              value="{{ customer.job_title|default:'' }}"
+              placeholder="Giám đốc, Trưởng phòng...">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_city">Thành phố</label>
+            <input type="text" class="form-control" id="id_city" name="city"
+              value="{{ customer.city|default:'' }}"
+              placeholder="Hà Nội, TP. HCM...">
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label" for="id_address">Địa chỉ</label>
+            <input type="text" class="form-control" id="id_address" name="address"
+              value="{{ customer.address|default:'' }}"
+              placeholder="Số nhà, đường, phường/xã...">
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Section: Phân loại -->
+      <div style="margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+          <span>🏷️</span> Phân loại khách hàng
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="id_status">Trạng thái</label>
+            <select class="form-control" id="id_status" name="status">
+              {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if customer.status == val or not customer and val == 'lead' %}selected{% endif %}>
+                {{ label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_source">Nguồn tiếp cận</label>
+            <select class="form-control" id="id_source" name="source">
+              {% for val, label in source_choices %}
+              <option value="{{ val }}" {% if customer.source == val or not customer and val == 'website' %}selected{% endif %}>
+                {{ label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label" for="id_tags">Tags</label>
+            <input type="text" class="form-control" id="id_tags" name="tags"
+              value="{{ customer.tags|default:'' }}"
+              placeholder="loyal, enterprise, tech... (phân cách bằng dấu phẩy)">
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Section: Ghi chú -->
+      <div style="margin-bottom:28px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+          <span>📝</span> Ghi chú
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_notes">Ghi chú nội bộ</label>
+          <textarea class="form-control" id="id_notes" name="notes"
+            placeholder="Ghi chú về khách hàng, yêu cầu đặc biệt...">{{ customer.notes|default:'' }}</textarea>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex; gap:12px; justify-content:flex-end; align-items:center;">
+        <a href="{% if customer %}{% url 'customer_detail' customer.pk %}{% else %}{% url 'customer_list' %}{% endif %}"
+           class="btn btn-ghost">✕ Hủy</a>
+        {% if customer %}
+        <button type="button"
+        class="btn btn-ghost btn-sm"
+        data-delete-url="{% url 'customer_delete' customer.pk %}"
+        data-message="Xóa khách hàng {{ customer.full_name|escapejs }}?"
+        onclick="confirmDelete(this.dataset.deleteUrl, this.dataset.message)"
+        style="color: var(--danger);">
+    🗑️ Xóa
+</button>
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+          {% if customer %}💾 Lưu thay đổi{% else %}✅ Tạo khách hàng{% endif %}
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Live preview avatar
+document.getElementById('id_avatar_url')?.addEventListener('input', function() {
+  // Could show a preview if we had an avatar element on the page
+});
+
+// Form validation
+document.getElementById('customerForm').addEventListener('submit', function(e) {
+  const name = document.getElementById('id_full_name').value.trim();
+  const email = document.getElementById('id_email').value.trim();
+  if (!name || !email) {
+    e.preventDefault();
+    if (!name) document.getElementById('id_full_name').style.borderColor = 'var(--danger)';
+    if (!email) document.getElementById('id_email').style.borderColor = 'var(--danger)';
+    return;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = '⌛ Đang lưu...';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ page_title|default:"CRM" }} — VietCRM{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}Hệ thống quản lý quan hệ khách hàng VietCRM — quản lý khách hàng, đơn hàng và phân tích AI.{% endblock %}">
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/crm.css' %}">
+</head>
+<body>
+
+<div class="crm-wrapper">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">🚀</div>
+      <div class="sidebar-logo-text">
+        <strong>VietCRM</strong>
+        <span>Phiên bản 1.0</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Tổng quan</div>
+      <a href="{% url 'crm_dashboard' %}" class="sidebar-nav-item {% block nav_dashboard %}{% endblock %}">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="{% url 'crm_analytics' %}" class="sidebar-nav-item {% block nav_analytics %}{% endblock %}">
+        <span class="nav-icon">📈</span> Phân tích BI (Superset)
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Quản lý</div>
+      <a href="{% url 'customer_list' %}" class="sidebar-nav-item {% block nav_customers %}{% endblock %}">
+        <span class="nav-icon">👥</span> Khách hàng
+      </a>
+      <a href="{% url 'order_list' %}" class="sidebar-nav-item {% block nav_orders %}{% endblock %}">
+        <span class="nav-icon">🛒</span> Đơn hàng
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Công cụ</div>
+      <a href="{% url 'customer_create' %}" class="sidebar-nav-item">
+        <span class="nav-icon">➕</span> Thêm khách hàng
+      </a>
+      <a href="{% url 'order_create' %}" class="sidebar-nav-item">
+        <span class="nav-icon">📝</span> Tạo đơn hàng
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <a href="/admin/" target="_blank">
+        <span>⚙️</span> Wagtail Admin
+      </a>
+      <a href="/django-admin/" target="_blank">
+        <span>🔧</span> Django Admin
+      </a>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main-content">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon" id="sidebarToggle" style="display:none" aria-label="Menu">☰</button>
+      <h1 class="topbar-title">{% block topbar_title %}{{ page_title }}{% endblock %}</h1>
+
+      <div class="topbar-search" id="topbarSearch">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="globalSearch"
+          placeholder="Tìm khách hàng..."
+          autocomplete="off"
+          aria-label="Tìm kiếm nhanh"
+        >
+        <div class="autocomplete-dropdown" id="searchDropdown" style="display:none;"></div>
+      </div>
+
+      <div class="topbar-actions">
+        {% block topbar_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <!-- Alerts -->
+    {% if messages %}
+    <div style="padding: 16px 28px 0;">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'success' }}" role="alert">
+        {{ message }}
+        <button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;font-size:16px;" aria-label="Đóng">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Page content -->
+    <main class="page-body fade-in">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- /.main-content -->
+
+</div><!-- /.crm-wrapper -->
+
+<!-- Delete confirm modal -->
+<div class="modal-overlay" id="deleteModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div class="modal">
+    <div class="modal-title" id="deleteModalTitle">⚠️ Xác nhận xóa</div>
+    <div class="modal-body" id="deleteModalBody">Bạn có chắc muốn xóa mục này không? Hành động này không thể hoàn tác.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeDeleteModal()">Hủy</button>
+      <form id="deleteForm" method="post" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">🗑️ Xóa</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<script src="{% static 'js/crm.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+
+# Python
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database
+db.sqlite3
+db.sqlite3.*
+*.sqlite3
+
+# Static & Media
+media/
+static/
+
+# IDE
+.vscode/
+.idea/
+# Gunicorn runtime files
+mysite/gunicorn.ctl
+**/gunicorn.ctl
